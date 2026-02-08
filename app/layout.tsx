@@ -17,21 +17,8 @@ export const metadata: Metadata = {
   title: 'Cool Loaders - Grid Animation Components',
   description: 'Interactive 3x3 grid-based loading animations with customizable patterns, colors, and effects. Build and share animated sequences.',
   icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
+    icon: '/favicon.png',
+    apple: '/favicon.png',
   },
 }
 
