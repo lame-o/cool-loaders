@@ -199,7 +199,7 @@ export default function SequenceBuilderPage() {
               </Button>
             </NextLink>
             <div className="space-y-1">
-              <h1 className="text-3xl font-bold tracking-tight text-foreground">
+              <h1 className="text-3xl font-bold tracking-tight text-foreground text-balance">
                 Sequence Builder
               </h1>
               <p className="text-muted-foreground">
@@ -259,20 +259,20 @@ export default function SequenceBuilderPage() {
                           key={preset.value}
                           type="button"
                           onClick={() => setColor(preset.value)}
-                          className={`w-8 h-8 rounded-md border-2 transition-all ${
+                          className={`w-8 h-8 rounded-md border-2 transition-colors transition-transform ${
                             color === preset.value
                               ? "border-foreground scale-110"
                               : "border-transparent"
                           }`}
                           style={{ backgroundColor: preset.value }}
-                          title={preset.name}
+                          aria-label={`Select ${preset.name} color`}
                         />
                       ))}
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Cell Size: {cellSize}px</Label>
+                    <Label className="tabular-nums">Cell Size: {cellSize}px</Label>
                     <Slider
                       value={[cellSize]}
                       onValueChange={([v]) => setCellSize(v)}
@@ -283,7 +283,7 @@ export default function SequenceBuilderPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Speed: {speed.toFixed(1)}x</Label>
+                    <Label className="tabular-nums">Speed: {speed.toFixed(1)}x</Label>
                     <Slider
                       value={[speed]}
                       onValueChange={([v]) => setSpeed(v)}
@@ -294,7 +294,7 @@ export default function SequenceBuilderPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Trail: {(trail * 100).toFixed(0)}%</Label>
+                    <Label className="tabular-nums">Trail: {(trail * 100).toFixed(0)}%</Label>
                     <Slider
                       value={[trail]}
                       onValueChange={([v]) => setTrail(v)}
@@ -305,8 +305,8 @@ export default function SequenceBuilderPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>
-                      Opacity Range: {minOpacity.toFixed(2)} - {maxOpacity.toFixed(2)}
+                    <Label className="tabular-nums">
+                      Opacity Range: {minOpacity.toFixed(2)} &ndash; {maxOpacity.toFixed(2)}
                     </Label>
                     <Slider
                       value={[minOpacity, maxOpacity]}
@@ -332,7 +332,7 @@ export default function SequenceBuilderPage() {
               <CollapsibleContent className="pt-4">
                 <div className="grid gap-6 sm:grid-cols-3">
                   <div className="space-y-2">
-                    <Label>Blur: {blur}px</Label>
+                    <Label className="tabular-nums">Blur: {blur}px</Label>
                     <Slider
                       value={[blur]}
                       onValueChange={([v]) => setBlur(v)}
@@ -343,7 +343,7 @@ export default function SequenceBuilderPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Glow Size: {glowSize.toFixed(1)}x</Label>
+                    <Label className="tabular-nums">Glow Size: {glowSize.toFixed(1)}x</Label>
                     <Slider
                       value={[glowSize]}
                       onValueChange={([v]) => setGlowSize(v)}
@@ -354,7 +354,7 @@ export default function SequenceBuilderPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Glow Intensity: {(glowIntensity * 100).toFixed(0)}%</Label>
+                    <Label className="tabular-nums">Glow Intensity: {(glowIntensity * 100).toFixed(0)}%</Label>
                     <Slider
                       value={[glowIntensity]}
                       onValueChange={([v]) => setGlowIntensity(v)}
@@ -373,9 +373,13 @@ export default function SequenceBuilderPage() {
                 <div
                   key={i}
                   draggable
-                  onDragStart={() => { dragIndex.current = i }}
+                  onDragStart={() => {
+                    dragIndex.current = i
+                    document.body.style.userSelect = "none"
+                  }}
                   onDragOver={(e) => { e.preventDefault(); setDragOverIndex(i) }}
                   onDragEnd={() => {
+                    document.body.style.userSelect = ""
                     if (dragIndex.current !== null && dragOverIndex !== null && dragIndex.current !== dragOverIndex) {
                       const updated = [...sequenceSteps]
                       const [moved] = updated.splice(dragIndex.current, 1)
@@ -385,7 +389,7 @@ export default function SequenceBuilderPage() {
                     dragIndex.current = null
                     setDragOverIndex(null)
                   }}
-                  className={`flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors ${
+                  className={`flex items-center gap-3 p-3 rounded-lg border bg-card transition-colors touch-manipulation ${
                     dragOverIndex === i ? "border-primary bg-muted/50" : ""
                   }`}
                 >
@@ -435,16 +439,15 @@ export default function SequenceBuilderPage() {
                             updated[i] = { ...updated[i], color: preset.value }
                             setSequenceSteps(updated)
                           }}
-                          className={`w-5 h-5 rounded border transition-all ${
+                          className={`w-5 h-5 rounded border transition-colors transition-transform ${
                             step.color === preset.value
                               ? "border-foreground scale-110"
                               : "border-transparent"
                           }`}
                           style={{ backgroundColor: preset.value }}
-                          title={preset.name}
+                          aria-label={`Set step ${i + 1} to ${preset.name}`}
                         />
                       ))}
-                      {/* Native color picker */}
                       <input
                         type="color"
                         value={step.color}
@@ -454,9 +457,8 @@ export default function SequenceBuilderPage() {
                           setSequenceSteps(updated)
                         }}
                         className="w-5 h-5 rounded border border-border cursor-pointer"
-                        title="Pick any color"
+                        aria-label={`Pick custom color for step ${i + 1}`}
                       />
-                      {/* Hex input */}
                       <input
                         type="text"
                         value={step.color}
@@ -469,15 +471,16 @@ export default function SequenceBuilderPage() {
                           }
                         }}
                         onBlur={(e) => {
-                          // Ensure valid hex on blur
                           if (!/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
                             const updated = [...sequenceSteps]
                             updated[i] = { ...updated[i], color: "#3b82f6" }
                             setSequenceSteps(updated)
                           }
                         }}
-                        className="w-16 h-5 text-xs font-mono text-center rounded border bg-background px-1"
-                        placeholder="#hex"
+                        className="w-16 h-5 text-xs font-mono tabular-nums text-center rounded border bg-background px-1"
+                        aria-label={`Hex color for step ${i + 1}`}
+                        placeholder={"#hex\u2026"}
+                        autoComplete="off"
                       />
                     </div>
 
@@ -499,7 +502,9 @@ export default function SequenceBuilderPage() {
                           }
                           setSequenceSteps(updated)
                         }}
-                        className="w-12 h-8 text-xs text-center rounded border bg-background"
+                        className="w-12 h-8 text-xs tabular-nums text-center rounded border bg-background"
+                        aria-label={`Cycles for step ${i + 1}`}
+                        autoComplete="off"
                       />
                     </div>
                   </div>
@@ -512,6 +517,7 @@ export default function SequenceBuilderPage() {
                     onClick={() => {
                       setSequenceSteps(sequenceSteps.filter((_, j) => j !== i))
                     }}
+                    aria-label={`Remove step ${i + 1}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </Button>
@@ -540,7 +546,7 @@ export default function SequenceBuilderPage() {
               </Button>
 
               <div className="flex items-center gap-2 flex-1 max-w-xs">
-                <Label className="text-xs whitespace-nowrap shrink-0">
+                <Label className="text-xs tabular-nums whitespace-nowrap shrink-0">
                   Transition: {transitionDuration}ms
                 </Label>
                 <Slider
@@ -592,8 +598,9 @@ export default function SequenceBuilderPage() {
                     setImportText(e.target.value)
                     setImportError("")
                   }}
-                  placeholder='Paste sequence JSON here...'
+                  placeholder={"Paste sequence JSON here\u2026"}
                   className="w-full h-28 text-xs font-mono rounded-md border bg-background p-2 resize-none"
+                  aria-label="Sequence JSON to import"
                 />
                 {importError && (
                   <p className="text-xs text-destructive">{importError}</p>

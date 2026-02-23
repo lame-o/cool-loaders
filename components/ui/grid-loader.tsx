@@ -1,6 +1,6 @@
 "use client"
 
-import * as React from "react"
+import { useState, useEffect, useRef, useMemo, memo, type CSSProperties } from "react"
 import { cn } from "@/lib/utils"
 
 // Preset patterns - each defines delays for a 3x3 grid [0,1,2,3,4,5,6,7,8]
@@ -429,23 +429,28 @@ export const loaderPatterns: Record<string, PatternConfig> = {
 export type LoaderPattern = keyof typeof loaderPatterns
 
 /** Wrapper that only animates the loader on hover of the nearest interactive/card ancestor */
-export const HoverGridLoader = React.memo(function HoverGridLoader(props: GridLoaderProps) {
-  const [isHovered, setIsHovered] = React.useState(false)
-  const ref = React.useRef<HTMLDivElement>(null)
+export const HoverGridLoader = memo(function HoverGridLoader(props: GridLoaderProps) {
+  const [isHovered, setIsHovered] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
 
-  React.useEffect(() => {
+  useEffect(() => {
     const el = ref.current
     if (!el) return
 
     // Walk up the DOM to find the nearest card-like container
     const container = el.closest("button, [data-hover-target], .rounded-lg, [class*='Card'], [role='option']") as HTMLElement | null
     const target = container || el
+    const win = el.ownerDocument.defaultView ?? window
 
     const onEnter = () => setIsHovered(true)
     const onLeave = () => setIsHovered(false)
 
     target.addEventListener("mouseenter", onEnter)
     target.addEventListener("mouseleave", onLeave)
+
+    // Check prefers-reduced-motion from the correct window context
+    const mql = win.matchMedia("(prefers-reduced-motion: reduce)")
+    if (mql.matches) setIsHovered(false)
 
     return () => {
       target.removeEventListener("mouseenter", onEnter)
@@ -506,7 +511,7 @@ interface SequenceGridLoaderProps extends Omit<GridLoaderProps, 'pattern' | 'col
   transitionDuration?: number
 }
 
-export const GridLoader = React.memo(function GridLoader({
+export const GridLoader = memo(function GridLoader({
   pattern = "wave-lr",
   cellSize = 8,
   className,
@@ -526,37 +531,41 @@ export const GridLoader = React.memo(function GridLoader({
     typeof pattern === "string" ? loaderPatterns[pattern] : pattern
 
   // Normalize active array (convert 0/1 to boolean, default to all true)
-  const activeArray = React.useMemo(() => {
+  const activeArray = useMemo(() => {
     if (!config.active) return Array(9).fill(true)
     return config.active.map((v) => Boolean(v))
   }, [config.active])
 
   // Normalize intensity array (default to all 1)
-  const intensityArray = React.useMemo(() => {
+  const intensityArray = useMemo(() => {
     if (!config.intensity) return Array(9).fill(1)
     return config.intensity
   }, [config.intensity])
 
   // Compute resting opacities that reflect the pattern's active/intensity layout
-  const restingOpacities = React.useMemo(() => {
+  const restingOpacities = useMemo(() => {
     return Array.from({ length: 9 }, (_, i) => {
       if (!activeArray[i]) return 0
       return minOpacity * intensityArray[i]
     })
   }, [activeArray, intensityArray, minOpacity])
 
-  const [opacities, setOpacities] = React.useState<number[]>(restingOpacities)
+  const [opacities, setOpacities] = useState<number[]>(restingOpacities)
 
   // Reset opacities to resting state when pattern changes and we're paused
-  React.useEffect(() => {
+  useEffect(() => {
     setOpacities(restingOpacities)
   }, [restingOpacities])
 
   // Clamp speed to a sensible range
   const clampedSpeed = Math.max(0.1, Math.min(speed, 5))
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (paused) return
+
+    // Honor prefers-reduced-motion
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)")
+    if (mql.matches) return
 
     const { delays, duration } = config
     // Apply speed multiplier — higher speed = shorter timings
@@ -658,7 +667,7 @@ export const GridLoader = React.memo(function GridLoader({
           </div>
         )
       })}
-      <span className="sr-only">Loading...</span>
+      <span className="sr-only">{"Loading\u2026"}</span>
     </div>
   )
 })
@@ -687,7 +696,7 @@ function interpolateColor(from: string, to: string, t: number): string {
 const CELL_TRANSITION_ORDER = [4, 1, 3, 5, 7, 0, 2, 6, 8]
 
 /** Loader that cycles through a sequence of pattern/color steps with smooth transitions */
-export const SequenceGridLoader = React.memo(function SequenceGridLoader({
+export const SequenceGridLoader = memo(function SequenceGridLoader({
   sequence,
   transitionDuration = 400,
   cellSize = 8,
@@ -702,16 +711,16 @@ export const SequenceGridLoader = React.memo(function SequenceGridLoader({
   speed = 1,
   trail = 0,
 }: SequenceGridLoaderProps) {
-  const [currentIndex, setCurrentIndex] = React.useState(0)
-  const [nextIndex, setNextIndex] = React.useState<number | null>(null)
+  const [currentIndex, setCurrentIndex] = useState(0)
+  const [nextIndex, setNextIndex] = useState<number | null>(null)
   // Per-cell blend: 0 = current color, 1 = next color
-  const [cellBlends, setCellBlends] = React.useState<number[]>(Array(9).fill(0))
-  const cycleCountRef = React.useRef(0)
-  const lastCycleTimeRef = React.useRef(performance.now())
+  const [cellBlends, setCellBlends] = useState<number[]>(Array(9).fill(0))
+  const cycleCountRef = useRef(0)
+  const lastCycleTimeRef = useRef(performance.now())
 
   // Clamp index when sequence shrinks (e.g. step deleted)
   const safeIndex = Math.min(currentIndex, sequence.length - 1)
-  React.useEffect(() => {
+  useEffect(() => {
     if (safeIndex !== currentIndex) {
       setCurrentIndex(safeIndex)
       setNextIndex(null)
@@ -729,7 +738,7 @@ export const SequenceGridLoader = React.memo(function SequenceGridLoader({
 
   // Track animation cycles to know when to advance
   const clampedSpeed = Math.max(0.1, Math.min(speed, 5))
-  const cycleDuration = React.useMemo(() => {
+  const cycleDuration = useMemo(() => {
     if (!currentConfig) return 1000
     const { delays, duration } = currentConfig
     const maxDelay = Math.max(...delays)
@@ -741,13 +750,13 @@ export const SequenceGridLoader = React.memo(function SequenceGridLoader({
   // The color transition spans multiple full animation cycles so intermediary
   // colors are visible for several rotations. We guarantee at least 3 cycles
   // worth of time, scaled by the transitionDuration slider.
-  const transitionTime = React.useMemo(() => {
+  const transitionTime = useMemo(() => {
     const minCycles = 3
     const sliderCycles = Math.max(minCycles, Math.round(transitionDuration / cycleDuration * 3))
     return sliderCycles * cycleDuration
   }, [transitionDuration, cycleDuration])
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (paused || sequence.length <= 1) return
 
     cycleCountRef.current = 0
@@ -839,7 +848,7 @@ export const SequenceGridLoader = React.memo(function SequenceGridLoader({
 
   // Build per-cell colors: interpolate between current and next color per cell
   const nextStep = nextIndex !== null ? sequence[nextIndex] : null
-  const perCellColors = React.useMemo(() => {
+  const perCellColors = useMemo(() => {
     if (!nextStep) return undefined
     return Array.from({ length: 9 }, (_, i) => {
       const blend = cellBlends[i]
@@ -850,7 +859,7 @@ export const SequenceGridLoader = React.memo(function SequenceGridLoader({
   }, [currentStep.color, nextStep?.color, cellBlends, nextStep])
 
   // Use the next pattern once a cell has fully transitioned
-  const activePattern = React.useMemo(() => {
+  const activePattern = useMemo(() => {
     if (!nextStep || !nextIndex) return currentStep.pattern
     // Once more than half the cells have flipped, switch to the next pattern
     const flippedCount = cellBlends.filter(b => b >= 1).length
@@ -858,7 +867,7 @@ export const SequenceGridLoader = React.memo(function SequenceGridLoader({
   }, [currentStep.pattern, nextStep, nextIndex, cellBlends])
 
   // Fixed-size wrapper to prevent height changes during transitions
-  const containerStyle: React.CSSProperties = {
+  const containerStyle: CSSProperties = {
     width: `${cellSize * 3}px`,
     height: `${cellSize * 3}px`,
   }

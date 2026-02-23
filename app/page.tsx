@@ -21,6 +21,15 @@ import { Button } from "@/components/ui/button"
 import { Moon, Sun, Layers } from "lucide-react"
 import NextLink from "next/link"
 
+const colorPresets = [
+  { name: "Blue", value: "#3b82f6" },
+  { name: "Emerald", value: "#10b981" },
+  { name: "Rose", value: "#f43f5e" },
+  { name: "Amber", value: "#f59e0b" },
+  { name: "Violet", value: "#8b5cf6" },
+  { name: "Cyan", value: "#06b6d4" },
+]
+
 export default function LoaderDemo() {
   const [selectedPattern, setSelectedPattern] =
     useState<LoaderPattern>("wave-lr")
@@ -48,21 +57,12 @@ export default function LoaderDemo() {
     document.documentElement.classList.toggle("dark")
   }
 
-  const colorPresets = [
-    { name: "Blue", value: "#3b82f6" },
-    { name: "Emerald", value: "#10b981" },
-    { name: "Rose", value: "#f43f5e" },
-    { name: "Amber", value: "#f59e0b" },
-    { name: "Violet", value: "#8b5cf6" },
-    { name: "Cyan", value: "#06b6d4" },
-  ]
-
   return (
     <main className="min-h-screen bg-background p-8">
       <div className="mx-auto max-w-4xl space-y-8">
         <div className="flex items-center justify-between">
           <div className="space-y-1">
-            <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            <h1 className="text-3xl font-bold tracking-tight text-foreground text-balance">
               Grid Loader Component
             </h1>
             <p className="text-muted-foreground">
@@ -132,24 +132,22 @@ export default function LoaderDemo() {
                       key={preset.value}
                       type="button"
                       onClick={() => setColor(preset.value)}
-                      className={`w-8 h-8 rounded-md border-2 transition-all ${
+                      className={`w-8 h-8 rounded-md border-2 transition-colors transition-transform ${
                         color === preset.value
                           ? "border-foreground scale-110"
                           : "border-transparent"
                       }`}
                       style={{ backgroundColor: preset.value }}
-                      title={preset.name}
+                      aria-label={`Select ${preset.name} color`}
                     />
                   ))}
-                  {/* Native color picker */}
                   <input
                     type="color"
                     value={color}
                     onChange={(e) => setColor(e.target.value)}
                     className="w-8 h-8 rounded-md border border-border cursor-pointer"
-                    title="Pick any color"
+                    aria-label="Pick a custom color"
                   />
-                  {/* Hex input */}
                   <input
                     type="text"
                     value={color}
@@ -164,14 +162,16 @@ export default function LoaderDemo() {
                         setColor("#3b82f6")
                       }
                     }}
-                    className="w-20 h-8 text-sm font-mono text-center rounded-md border bg-background px-2"
-                    placeholder="#hex"
+                    className="w-20 h-8 text-sm font-mono tabular-nums text-center rounded-md border bg-background px-2"
+                    aria-label="Hex color value"
+                    placeholder="#hex\u2026"
+                    autoComplete="off"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label>Cell Size: {cellSize}px</Label>
+                <Label className="tabular-nums">Cell Size: {cellSize}px</Label>
                 <Slider
                   value={[cellSize]}
                   onValueChange={([v]) => setCellSize(v)}
@@ -182,8 +182,8 @@ export default function LoaderDemo() {
               </div>
 
               <div className="space-y-2">
-                <Label>
-                  Opacity Range: {minOpacity.toFixed(2)} - {maxOpacity.toFixed(2)}
+                <Label className="tabular-nums">
+                  Opacity Range: {minOpacity.toFixed(2)} &ndash; {maxOpacity.toFixed(2)}
                 </Label>
                 <Slider
                   value={[minOpacity, maxOpacity]}
@@ -198,7 +198,7 @@ export default function LoaderDemo() {
               </div>
 
               <div className="space-y-2">
-                <Label>Speed: {speed.toFixed(1)}x</Label>
+                <Label className="tabular-nums">Speed: {speed.toFixed(1)}x</Label>
                 <Slider
                   value={[speed]}
                   onValueChange={([v]) => setSpeed(v)}
@@ -209,7 +209,7 @@ export default function LoaderDemo() {
               </div>
 
               <div className="space-y-2">
-                <Label>Trail: {(trail * 100).toFixed(0)}%</Label>
+                <Label className="tabular-nums">Trail: {(trail * 100).toFixed(0)}%</Label>
                 <Slider
                   value={[trail]}
                   onValueChange={([v]) => setTrail(v)}
@@ -225,7 +225,7 @@ export default function LoaderDemo() {
               <Label className="text-base font-semibold mb-4 block">Glow Effects</Label>
               <div className="grid gap-6 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Label>Blur: {blur}px</Label>
+                  <Label className="tabular-nums">Blur: {blur}px</Label>
                   <Slider
                     value={[blur]}
                     onValueChange={([v]) => setBlur(v)}
@@ -236,7 +236,7 @@ export default function LoaderDemo() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Glow Size: {glowSize.toFixed(1)}x</Label>
+                  <Label className="tabular-nums">Glow Size: {glowSize.toFixed(1)}x</Label>
                   <Slider
                     value={[glowSize]}
                     onValueChange={([v]) => setGlowSize(v)}
@@ -247,7 +247,7 @@ export default function LoaderDemo() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Glow Intensity: {(glowIntensity * 100).toFixed(0)}%</Label>
+                  <Label className="tabular-nums">Glow Intensity: {(glowIntensity * 100).toFixed(0)}%</Label>
                   <Slider
                     value={[glowIntensity]}
                     onValueChange={([v]) => setGlowIntensity(v)}
@@ -293,7 +293,7 @@ export default function LoaderDemo() {
                   key={key}
                   type="button"
                   onClick={() => setSelectedPattern(key as LoaderPattern)}
-                  className={`gallery-item flex flex-col items-center gap-3 p-6 rounded-lg border transition-colors hover:bg-muted/50 ${
+                  className={`gallery-item flex flex-col items-center gap-3 p-6 rounded-lg border transition-colors focus-visible:ring-2 focus-visible:ring-ring hover:bg-muted/50 ${
                     selectedPattern === key
                       ? "border-primary bg-muted/30"
                       : "border-border"
@@ -484,7 +484,7 @@ export default function LoaderDemo() {
                   key={key}
                   type="button"
                   onClick={() => setSelectedPattern(key)}
-                  className={`gallery-item flex flex-col items-center gap-3 p-4 rounded-lg transition-colors hover:bg-muted/70 ${
+                  className={`gallery-item flex flex-col items-center gap-3 p-4 rounded-lg transition-colors focus-visible:ring-2 focus-visible:ring-ring hover:bg-muted/70 ${
                     selectedPattern === key
                       ? "border border-primary bg-muted/30"
                       : "bg-muted/50"
